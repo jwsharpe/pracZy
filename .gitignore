@@ -4,3 +4,6 @@ bin/*
 MatchZy.sln
 tests/**/bin/
 tests/**/obj/
+
+# pracZy local dev builds (scripts/dev-build.sh)
+.devbuild/
