@@ -147,7 +147,8 @@ namespace MatchZy
 
         public bool isDryRun = false;
 
-        public List<int> noFlashList = new List<int>();
+        // pracZy: noflash is on by default in practice; this holds players who turned flashes back on.
+        public List<int> flashOnList = new List<int>();
 
         public static Dictionary<byte, List<Position>> GetEmptySpawnsData()
         {
@@ -183,14 +184,7 @@ namespace MatchZy
             ExecOverrideCfg(practiceCfgPath);
             GetSpawns();
             PrintToAllChat($"Practice mode loaded!");
-            Server.PrintToChatAll($" {ChatColors.Green}Spawns: {ChatColors.Default}.spawn, .ctspawn, .tspawn, .bestspawn, .worstspawn");
-            Server.PrintToChatAll($" {ChatColors.Green}Bots: {ChatColors.Default}.bot, .nobots, .crouchbot, .boost, .crouchboost");
-            Server.PrintToChatAll($" {ChatColors.Green}Nades: {ChatColors.Default}.loadnade, .savenade, .importnade, .listnades");
-            Server.PrintToChatAll($" {ChatColors.Green}Nade Throw: {ChatColors.Default}.rethrow, .throwindex <index>, .lastindex, .delay <number>");
-            Server.PrintToChatAll($" {ChatColors.Green}Utility & Toggles: {ChatColors.Default}.clear, .fastforward, .last, .back, .solid, .impacts, .traj");
-            // On new line to prevent text cutting off
-            Server.PrintToChatAll($" {ChatColors.Green}Utility & Toggles: {ChatColors.Default}.savepos, .loadpos");
-            Server.PrintToChatAll($" {ChatColors.Green}Sides & Others: {ChatColors.Default}.ct, .t, .spec, .fas, .god, .dryrun, .break, .exitprac");
+            foreach (string line in PracticeHelpChat) Server.PrintToChatAll(line);
         }
 
         public void GetSpawns()
@@ -750,7 +744,7 @@ namespace MatchZy
 
             beam.EndPos.X = spawn.PlayerPosition.X;
             beam.EndPos.Y = spawn.PlayerPosition.Y;
-            beam.EndPos.Z = spawn.PlayerPosition.Z + 100.0f;
+            beam.EndPos.Z = spawn.PlayerPosition.Z + SpawnAimLogic.MarkerHeight;
 
             beam.Teleport(spawn.PlayerPosition, new QAngle(0, 0, 0), new Vector(0, 0, 0));
 
@@ -838,7 +832,7 @@ namespace MatchZy
 
             KickBots();
             pracUsedBots = new Dictionary<int, Dictionary<string, object>>();
-            noFlashList = new();
+            flashOnList = new();
 
             ExecUnpracCommands();
             ExecDryRunCFG();
@@ -1376,7 +1370,7 @@ namespace MatchZy
             playerTimers.Clear();
         }
 
-        [ConsoleCommand("css_clear", "Removes all the available granades")]
+        [ConsoleCommand("css_clear", "Removes all thrown grenades")]
         public void OnClearCommand(CCSPlayerController? player, CommandInfo? command)
         {
             RemoveGrenadeEntities();
@@ -1397,21 +1391,21 @@ namespace MatchZy
             SideSwitchCommand(player, CsTeam.None);
         }
 
-        [ConsoleCommand("css_noblind", "Disables flash effect for the player")]
-        [ConsoleCommand("css_noflash", "Disables flash effect for the player")]
+        [ConsoleCommand("css_noblind", "Toggles noflash for the player (on by default)")]
+        [ConsoleCommand("css_noflash", "Toggles noflash for the player (on by default)")]
         public void OnNoFlashCommand(CCSPlayerController? player, CommandInfo? command) {
             if (!isPractice || player == null || player.UserId == null) return;
 
             int userId = player.UserId.Value;
 
-            if (noFlashList.Contains(userId))
+            if (flashOnList.Contains(userId))
             {
-                noFlashList.Remove(userId);
-                ReplyToUserCommand(player, "Disabled noflash.");
-            } else {
-                noFlashList.Add(userId);
-                ReplyToUserCommand(player, "Enabled noflash. Use .noflash again to disable.");
+                flashOnList.Remove(userId);
+                ReplyToUserCommand(player, "Enabled noflash. Use .noflash again to see flashes.");
                 Server.NextFrame(() => KillFlashEffect(player));
+            } else {
+                flashOnList.Add(userId);
+                ReplyToUserCommand(player, "Disabled noflash, flashes will blind you. Use .noflash again to turn it back on.");
             }
 
         }
@@ -1573,7 +1567,7 @@ namespace MatchZy
             ExecUnpracCommands();
             RemoveSpawnBeams();
             pracUsedBots = new Dictionary<int, Dictionary<string, object>>();
-            noFlashList = new();
+            flashOnList = new();
             lastGrenadesData = new();
             nadeSpecificLastGrenadeData = new();
         }
@@ -1919,8 +1913,8 @@ namespace MatchZy
             HandleSaveNadeCommand(player, command.ArgString);
         }
 
-        [ConsoleCommand("css_ln", "Loades the nade with provided filter")]
-        [ConsoleCommand("css_loadnade", "Loades the nade with provided filter")]
+        [ConsoleCommand("css_ln", "Loads the nade with provided filter")]
+        [ConsoleCommand("css_loadnade", "Loads the nade with provided filter")]
         public void OnLoadNadeCommand(CCSPlayerController? player, CommandInfo command)
         {
             if (!isPractice || !IsPlayerValid(player)) return;
@@ -2039,10 +2033,12 @@ namespace MatchZy
             TeleportPlayerToWorstSpawn(player!, (byte)CsTeam.Terrorist);
         }
 
-        [ConsoleCommand("css_showspawns", "Highlights all the competitive spawns")]
-        public void OnShowSpawnsCommand(CCSPlayerController? player, CommandInfo? command)
+        // pracZy: spawn markers are on by default and redrawn every round (see EventRoundStartHandler),
+        // dry runs included. .hidespawns turns them, and the +use teleport, off until .showspawns.
+        public bool spawnBeamsHidden = false;
+
+        public void ShowAllSpawnBeams()
         {
-            if (!isPractice || !IsPlayerValid(player)) return;
             RemoveSpawnBeams();
             if (spawnsData.Values.Any(list => list.Count == 0)) GetSpawns();
             foreach (Position spawn in spawnsData[(byte)CsTeam.CounterTerrorist])
@@ -2055,11 +2051,47 @@ namespace MatchZy
             }
         }
 
-        [ConsoleCommand("css_hidespawns", "Hides the highlighted spawns")]
+        [ConsoleCommand("css_showspawns", "Shows the spawn markers (on by default); aim at one and +use (E) to teleport")]
+        public void OnShowSpawnsCommand(CCSPlayerController? player, CommandInfo? command)
+        {
+            if (!isPractice || !IsPlayerValid(player)) return;
+            spawnBeamsHidden = false;
+            ShowAllSpawnBeams();
+        }
+
+        [ConsoleCommand("css_hidespawns", "Hides the spawn markers and turns off the +use teleport")]
         public void OnHideSpawnsCommand(CCSPlayerController? player, CommandInfo? command)
         {
             if (!isPractice || !IsPlayerValid(player)) return;
+            spawnBeamsHidden = true;
             RemoveSpawnBeams();
+        }
+
+        // pracZy: +use (E by default) while aiming at a spawn marker teleports you there. Works in dry runs too.
+        public void OnPlayerButtonsChanged(CCSPlayerController player, PlayerButtons pressed, PlayerButtons released)
+        {
+            if (!isPractice || spawnBeamsHidden || (pressed & PlayerButtons.Use) == 0) return;
+            if (!IsPlayerValid(player) || !player.PawnIsAlive) return;
+            var pawn = player.PlayerPawn.Value;
+            var origin = pawn?.CBodyComponent?.SceneNode?.AbsOrigin;
+            if (pawn == null || origin == null) return;
+
+            var spawns = new List<(byte Team, int Index, Position Spawn)>();
+            foreach (byte team in new[] { (byte)CsTeam.CounterTerrorist, (byte)CsTeam.Terrorist })
+            {
+                if (spawnsData.TryGetValue(team, out var teamSpawns))
+                    spawns.AddRange(teamSpawns.Select((spawn, i) => (team, i, spawn)));
+            }
+
+            int? hit = SpawnAimLogic.FindAimedMarker(
+                (origin.X, origin.Y, origin.Z + pawn.ViewOffset.Z), pawn.EyeAngles.X, pawn.EyeAngles.Y,
+                spawns.Select(s => (s.Spawn.PlayerPosition.X, s.Spawn.PlayerPosition.Y, s.Spawn.PlayerPosition.Z)).ToList());
+            if (hit == null) return;
+
+            var (teamNum, index, target) = spawns[hit.Value];
+            pawn.Teleport(target.PlayerPosition, target.PlayerAngle, new Vector(0, 0, 0));
+            string side = teamNum == (byte)CsTeam.CounterTerrorist ? "CT" : "T";
+            PrintToPlayerChat(player, $"{side} spawn {index + 1}/{spawnsData[teamNum].Count} (.{side.ToLowerInvariant()}spawn {index + 1})");
         }
 
         public void TeleportPlayerToBestSpawn(CCSPlayerController player, byte teamNum)

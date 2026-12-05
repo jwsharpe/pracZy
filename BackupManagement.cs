@@ -644,11 +644,8 @@ namespace MatchZy
         [CommandHelper(minArgs: 1, usage: "<backup_file_name>")]
         public void OnLoadBackupCommand(CCSPlayerController? player, CommandInfo command)
         {
-            if (!IsPlayerAdmin(player, "css_restore", "@css/config"))
-            {
-                SendPlayerNotAdminMessage(player);
-                return;
-            }
+            // pracZy: server console only — restoring a match backup leaves practice mode.
+            if (player != null) return;
             
        
            // var fileName = command.GetArg(1);

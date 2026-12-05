@@ -18,7 +18,7 @@ namespace MatchZy
 
         public override string ModuleName => "MatchZy";
 
-        public override string ModuleVersion => "0.9.3-pz.1";
+        public override string ModuleVersion => "0.9.3-pz.2";
 
         public override string ModuleAuthor => "WD- (https://github.com/shobhit-pathak/)";
 
@@ -183,15 +183,11 @@ namespace MatchZy
                 { ".start", OnStartCommand },
                 { ".force", OnStartCommand },
                 { ".forcestart", OnStartCommand },
-                { ".skipveto", OnSkipVetoCommand },
-                { ".sv", OnSkipVetoCommand },
                 { ".restart", OnRestartMatchCommand },
                 { ".rr", OnRestartMatchCommand },
                 { ".endmatch", OnEndMatchCommand },
                 { ".forceend", OnEndMatchCommand },
                 { ".reloadmap", OnMapReloadCommand },
-                { ".settings", OnMatchSettingsCommand },
-                { ".whitelist", OnWLCommand },
                 { ".globalnades", OnSaveNadesAsGlobalCommand },
                 { ".reload_admins", OnReloadAdmins },
                 { ".tactics", OnPracCommand },
@@ -217,9 +213,8 @@ namespace MatchZy
                 { ".ff", OnFastForwardCommand },
                 { ".fastforward", OnFastForwardCommand },
                 { ".clear", OnClearCommand },
-                { ".match", OnMatchCommand },
+                // pracZy: ".match" / ".exitprac" removed — practice mode can't be left.
                 { ".uncoach", OnUnCoachCommand },
-                { ".exitprac", OnMatchCommand },
                 { ".stop", OnStopCommand },
                 { ".help", OnHelpCommand },
                 { ".t", OnTCommand },
@@ -270,6 +265,7 @@ namespace MatchZy
                 // UpdatePlayersMap();
             });
             RegisterListener<Listeners.OnEntitySpawned>(OnEntitySpawnedHandler);
+            RegisterListener<Listeners.OnPlayerButtonsChanged>(OnPlayerButtonsChanged);
             RegisterEventHandler<EventPlayerTeam>((@event, info) => {
                 CCSPlayerController? player = @event.Userid;
                 if (!IsPlayerValid(player)) return HookResult.Continue;
@@ -484,25 +480,6 @@ namespace MatchZy
                 {
                     HandleRestoreCommand(player, messageCommandArg);
                 }
-                if (commandName == ".asay")
-                {
-                    if (IsPlayerAdmin(player, "css_asay", "@css/chat"))
-                    {
-                        if (messageCommandArg != "")
-                        {
-                            Server.PrintToChatAll($"{adminChatPrefix} {messageCommandArg}");
-                        }
-                        else
-                        {
-                            // ReplyToUserCommand(player, "Usage: .asay <message>");
-                            ReplyToUserCommand(player, Localizer["matchzy.cc.usage", ".asay <message>"]);
-                        }
-                    }
-                    else
-                    {
-                        SendPlayerNotAdminMessage(player);
-                    }
-                }
                 if (commandName == ".savenade" || commandName == ".sn")
                 {
                     HandleSaveNadeCommand(player, messageCommandArg);
@@ -547,19 +524,7 @@ namespace MatchZy
                 {
                     HandleTeamNameChangeCommand(player, messageCommandArg, 2);
                 }
-                if (commandName == ".rcon")
-                {
-                    if (IsPlayerAdmin(player, "css_rcon", "@css/rcon"))
-                    {
-                        Log($"[RCON] {player.PlayerName} ({player.SteamID}) executed: {MatchZySecurity.RedactConsoleCommand(messageCommandArg)}");
-                        Server.ExecuteCommand(messageCommandArg);
-                        ReplyToUserCommand(player, "Command sent successfully!");
-                    }
-                    else
-                    {
-                        SendPlayerNotAdminMessage(player);
-                    }
-                }
+                // pracZy: ".rcon" chat command removed (see ConsoleCommands.cs).
                 if (commandName == ".coach")
                 {
                     HandleCoachCommand(player, messageCommandArg);
@@ -610,7 +575,7 @@ namespace MatchZy
                     PrintToPlayerChat(attacker, Localizer["matchzy.pracc.blind", player!.PlayerName, roundedBlindDuration]);
                 }
                 var userId = player!.UserId;
-                if (userId != null && noFlashList.Contains((int)userId))
+                if (userId != null && !isDryRun && !flashOnList.Contains((int)userId))
                 {
                     Server.NextFrame(() => KillFlashEffect(player));
                 }

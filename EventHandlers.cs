@@ -104,7 +104,7 @@ public partial class MatchZy
                 SetPlayerVisible(player);
                 player.Clan = "";
             }
-            noFlashList.Remove(userId);
+            flashOnList.Remove(userId);
             practiceSwitchNoDeath.Remove(userId);
             if (playerTimers.TryGetValue(userId, out var practiceTimer))
             {
@@ -158,6 +158,8 @@ public partial class MatchZy
         {
             StartPendingDemoRecording();
             HandlePostRoundStartEvent(@event);
+            // pracZy: round restarts clear the spawn markers; redraw them once the cleanup is done.
+            if (isPractice && !spawnBeamsHidden) Server.NextFrame(ShowAllSpawnBeams);
             return HookResult.Continue;
         }
         catch (Exception e)

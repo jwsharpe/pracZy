@@ -40,23 +40,7 @@ namespace MatchZy
             Log($"[StartSleepMode] MatchZy deactivated!");
         }
 
-        [ConsoleCommand("css_sleep", "Starts sleep mode")]
-        public void OnSleepCommand(CCSPlayerController? player, CommandInfo? command)
-        {
-            if (!IsPlayerAdmin(player, "css_sleep", "@css/map", "@custom/prac"))
-            {
-                SendPlayerNotAdminMessage(player);
-                return;
-            }
-
-            if (matchStarted)
-            {
-                // ReplyToUserCommand(player, "Sleep Mode cannot be started when a match has been started!");
-                ReplyToUserCommand(player, Localizer["matchzy.sleep.sleepwhenmatchstared"]);
-                return;
-            }
-            StartSleepMode();
-        }
-
+        // pracZy: css_sleep (!sleep, /sleep) removed — it switched out of practice mode.
+        // StartSleepMode() stays for matchzy_autostart_mode 0.
     }
 }

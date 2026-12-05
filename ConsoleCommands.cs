@@ -10,30 +10,8 @@ namespace MatchZy
 {
     public partial class MatchZy
     {
-        [ConsoleCommand("css_whitelist", "Toggles Whitelisting of players")]
-        [ConsoleCommand("css_wl", "Toggles Whitelisting of players")]
-        public void OnWLCommand(CCSPlayerController? player, CommandInfo? command)
-        {
-            if (IsPlayerAdmin(player, "css_whitelist", "@css/config"))
-            {
-                isWhitelistRequired = !isWhitelistRequired;
-                string WLStatus = isWhitelistRequired ? Localizer["matchzy.cc.enabled"] : Localizer["matchzy.cc.disabled"];
-                if (player == null)
-                {
-                    //ReplyToUserCommand(player, $"Whitelist is now {WLStatus}!");
-                    ReplyToUserCommand(player, Localizer["matchzy.cc.wl", WLStatus]);
-                }
-                else
-                {
-                    //player.PrintToChat($"{chatPrefix} Whitelist is now {ChatColors.Green}{WLStatus}{ChatColors.Default}!");
-                    PrintToPlayerChat(player, Localizer["matchzy.cc.wl", WLStatus]);
-                }
-            }
-            else
-            {
-                SendPlayerNotAdminMessage(player);
-            }
-        }
+        // pracZy: css_whitelist / css_wl removed — with an empty whitelist any player could
+        // get everyone who joins after them kicked.
 
         [ConsoleCommand("css_save_nades_as_global", "Toggles Global Lineups for players")]
         [ConsoleCommand("css_globalnades", "Toggles Global Lineups for players")]
@@ -348,45 +326,8 @@ namespace MatchZy
             }
         }
 
-        [ConsoleCommand("css_skipveto", "Skips the current veto phase")]
-        [ConsoleCommand("css_sv", "Skips the current veto phase")]
-        public void OnSkipVetoCommand(CCSPlayerController? player, CommandInfo? command)
-        {
-            if (IsPlayerAdmin(player, "css_skipveto", "@css/config"))
-            {
-                if (matchStarted)
-                {
-                    if (player == null)
-                    {
-                        // ReplyToUserCommand(player, $"Skip veto command cannot be used if match has already started!");
-                        ReplyToUserCommand(player, Localizer["matchzy.cc.skipvetomatchstarted"]);
-                    }
-                    else
-                    {
-                        // player.PrintToChat($"{chatPrefix} Skip veto command cannot be used if match has already started!");
-                        PrintToPlayerChat(player, Localizer["matchzy.cc.skipvetomatchstarted"]);
-                    }
-                }
-                else
-                {
-                    SkipVeto();
-                    if (player == null)
-                    {
-                        // ReplyToUserCommand(player, $"Veto phase has been cancelled!");
-                        ReplyToUserCommand(player, Localizer["matchzy.cc.skipveto"]);
-                    }
-                    else
-                    {
-                        // player.PrintToChat($"{chatPrefix} Veto phase has been cancelled!");
-                        PrintToPlayerChat(player, Localizer["matchzy.cc.skipveto"]);
-                    }
-                }
-            }
-            else
-            {
-                SendPlayerNotAdminMessage(player);
-            }
-        }
+        // pracZy: css_skipveto / css_sv removed — in practice it ran StartWarmup(), replacing
+        // practice settings with warmup and enabling the ready-up into a match.
 
         [ConsoleCommand("css_roundknife", "Toggles knife round for the match")]
         [ConsoleCommand("css_rk", "Toggles knife round for the match")]
@@ -436,39 +377,7 @@ namespace MatchZy
             }
         }
 
-        [ConsoleCommand("css_settings", "Shows the current match configuration/settings")]
-        public void OnMatchSettingsCommand(CCSPlayerController? player, CommandInfo? command)
-        {
-            if (player == null) return;
-
-            if (IsPlayerAdmin(player, "css_settings", "@css/config"))
-            {
-                string knifeStatus = isKnifeRequired ? Localizer["matchzy.cc.enabled"] : Localizer["matchzy.cc.disabled"];
-                string playoutStatus = isPlayOutEnabled ? Localizer["matchzy.cc.enabled"] : Localizer["matchzy.cc.disabled"];
-                // player.PrintToChat($"{chatPrefix} Current Settings:");
-                PrintToPlayerChat(player, Localizer["matchzy.cc.currentsettings"]);
-                // player.PrintToChat($"{chatPrefix} Knife: {ChatColors.Green}{knifeStatus}{ChatColors.Default}");
-                PrintToPlayerChat(player, Localizer["matchzy.cc.knifestatus", knifeStatus]);
-                if (isMatchSetup)
-                {
-                    // player.PrintToChat($"{chatPrefix} Minimum Ready Players Required (Per Team): {ChatColors.Green}{matchConfig.MinPlayersToReady}{ChatColors.Default}");
-                    PrintToPlayerChat(player, Localizer["matchzy.cc.minreadyplayersperteam", matchConfig.MinPlayersToReady]);
-                    // player.PrintToChat($"{chatPrefix} Minimum Ready Spectators Required: {ChatColors.Green}{matchConfig.MinSpectatorsToReady}{ChatColors.Default}");
-                    PrintToPlayerChat(player, Localizer["matchzy.cc.minreadyspecs", matchConfig.MinSpectatorsToReady]);
-                }
-                else
-                {
-                    // player.PrintToChat($"{chatPrefix} Minimum Ready Required: {ChatColors.Green}{minimumReadyRequired}{ChatColors.Default}");
-                    PrintToPlayerChat(player, Localizer["matchzy.cc.minreadyplayers", minimumReadyRequired]);
-                }
-                // player.PrintToChat($"{chatPrefix} Playout: {ChatColors.Green}{playoutStatus}{ChatColors.Default}");
-                PrintToPlayerChat(player, Localizer["matchzy.cc.playoutstatus", playoutStatus]);
-            }
-            else
-            {
-                SendPlayerNotAdminMessage(player);
-            }
-        }
+        // pracZy: css_settings (.settings) removed — match settings only.
 
         [ConsoleCommand("css_endmatch", "Ends and resets the current match")]
         [ConsoleCommand("get5_endmatch", "Ends and resets the current match")]
@@ -621,27 +530,7 @@ namespace MatchZy
             }
         }
 
-        [ConsoleCommand("css_asay", "Say as an admin")]
-        public void OnAdminSay(CCSPlayerController? player, CommandInfo? command)
-        {
-            if (command == null) return;
-            if (player == null)
-            {
-                Server.PrintToChatAll($"{adminChatPrefix} {command.ArgString}");
-                return;
-            }
-            if (!IsPlayerAdmin(player, "css_asay", "@css/chat"))
-            {
-                SendPlayerNotAdminMessage(player);
-                return;
-            }
-            string message = "";
-            for (int i = 1; i < command.ArgCount; i++)
-            {
-                message += command.ArgByIndex(i) + " ";
-            }
-            Server.PrintToChatAll($"{adminChatPrefix} {message}");
-        }
+        // pracZy: css_asay (.asay) removed — with everyone admin, anyone could post as [ADMIN].
 
         [ConsoleCommand("reload_admins", "Reload admins of MatchZy")]
         public void OnReloadAdmins(CCSPlayerController? player, CommandInfo? command)
@@ -657,58 +546,12 @@ namespace MatchZy
             }
         }
 
-        [ConsoleCommand("css_match", "Starts match mode")]
-        public void OnMatchCommand(CCSPlayerController? player, CommandInfo? command)
-        {
-            if (!IsPlayerAdmin(player, "css_match", "@css/map", "@custom/prac"))
-            {
-                SendPlayerNotAdminMessage(player);
-                return;
-            }
+        // pracZy: css_match / css_exitprac (.match, .exitprac, !match, !exitprac) removed so
+        // players can't leave practice mode. Practice is the only mode on this server
+        // (matchzy_autostart_mode 2); a map change starts practice again.
 
-            if (matchStarted)
-            {
-                // ReplyToUserCommand(player, "MatchZy is already in match mode!");
-                ReplyToUserCommand(player, Localizer["matchzy.cc.match"]);
-                return;
-            }
-
-            StartMatchMode();
-        }
-
-        [ConsoleCommand("css_exitprac", "Starts match mode")]
-        public void OnExitPracCommand(CCSPlayerController? player, CommandInfo? command)
-        {
-            if (!IsPlayerAdmin(player, "css_exitprac", "@css/map", "@custom/prac"))
-            {
-                SendPlayerNotAdminMessage(player);
-                return;
-            }
-
-            if (matchStarted)
-            {
-                //ReplyToUserCommand(player, "MatchZy is already in match mode!");
-                ReplyToUserCommand(player, Localizer["matchzy.cc.exitprac"]);
-                return;
-            }
-
-            StartMatchMode();
-        }
-
-        [ConsoleCommand("css_rcon", "Triggers provided command on the server")]
-        public void OnRconCommand(CCSPlayerController? player, CommandInfo command)
-        {
-            if (!IsPlayerAdmin(player, "css_rcon", "@css/rcon"))
-            {
-                SendPlayerNotAdminMessage(player);
-                return;
-            }
-            Log($"[RCON] {player?.PlayerName ?? "Console"} ({player?.SteamID.ToString() ?? "-"}) executed: {MatchZySecurity.RedactConsoleCommand(command.ArgString)}");
-            Server.ExecuteCommand(command.ArgString);
-            // ReplyToUserCommand(player, "Command sent successfully!");
-            ReplyToUserCommand(player, Localizer["matchzy.cc.rcon"]);
-
-        }
+        // pracZy: css_rcon (!rcon, /rcon) removed. It ran any server console command for
+        // MatchZy admins, i.e. for everyone when matchzy_everyone_is_admin is on.
 
         [ConsoleCommand("css_help", "Triggers provided command on the server")]
         public void OnHelpCommand(CCSPlayerController? player, CommandInfo? command)

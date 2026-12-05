@@ -49,7 +49,7 @@
   "matchzy.cc.rcon": "Command sent successfully!",
   "matchzy.cc.exitprac": "MatchZy is already in match mode!",
   "matchzy.cc.match": "MatchZy is already in match mode!",
-  "matchzy.cc.startisprac": "Cannot start a match while in practice mode. Please use .exitprac command to exit practice mode first!",
+  "matchzy.cc.startisprac": "This is a practice-only server, matches can't be started here.",
   "matchzy.cc.startmatchstarted": "Start command cannot be used if match is already started! If you want to unpause, please use .unpause",
   "matchzy.cc.gamestarted": "{red}Admin{default} has started the game!",
   "matchzy.cc.rrispracc": "Practice mode is active, cannot restart the match.",

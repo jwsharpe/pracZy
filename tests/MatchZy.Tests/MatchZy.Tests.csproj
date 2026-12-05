@@ -30,6 +30,8 @@
     <Compile Include="..\..\ReadyTimeLogic.cs" Link="Plugin\ReadyTimeLogic.cs" />
     <Compile Include="..\..\PauseLogic.cs" Link="Plugin\PauseLogic.cs" />
     <Compile Include="..\..\LiveEventLogic.cs" Link="Plugin\LiveEventLogic.cs" />
+    <Compile Include="..\..\HelpLogic.cs" Link="Plugin\HelpLogic.cs" />
+    <Compile Include="..\..\SpawnAimLogic.cs" Link="Plugin\SpawnAimLogic.cs" />
   </ItemGroup>
 
 </Project>

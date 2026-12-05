@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CounterStrikeSharp.API;
 using CounterStrikeSharp.API.Core;
+using CounterStrikeSharp.API.Core.Attributes.Registration;
 using CounterStrikeSharp.API.Modules.Commands;
 using CounterStrikeSharp.API.Modules.Memory;
 using CounterStrikeSharp.API.Modules.Utils;
@@ -509,7 +510,7 @@ namespace MatchZy
                 // Reset owned bots data
                 CancelBotRequests();
                 pracUsedBots = new Dictionary<int, Dictionary<string, object>>();
-                noFlashList = new();
+                flashOnList = new();
                 lastGrenadesData = new();
                 nadeSpecificLastGrenadeData = new();
                 UnpauseMatch();
@@ -1487,39 +1488,35 @@ namespace MatchZy
             return message;
         }
 
+        // pracZy: short practice help, shown on .help and when practice starts. Kept to ~70 chars a line
+        // so CS2 chat doesn't cut it off; the full list goes to the console instead.
+        private static readonly string[] PracticeHelpChat =
+        {
+            $" {ChatColors.Green}Spawns: {ChatColors.Default}aim at a marker + E, .spawn <n>, .ctspawn, .tspawn",
+            $" {ChatColors.Green}Nades: {ChatColors.Default}.rethrow, .last, .back <n>, .clear, .noflash, .delay <s>",
+            $" {ChatColors.Green}Lineups: {ChatColors.Default}.savenade, .loadnade, .listnades, .importnade",
+            $" {ChatColors.Green}Bots: {ChatColors.Default}.bot, .crouchbot, .boost, .nobots",
+            $" {ChatColors.Green}Tools: {ChatColors.Default}.savepos, .loadpos, .ff, .timer, .god, .solid, .traj",
+            $" {ChatColors.Green}Other: {ChatColors.Default}.ct, .t, .spec, .dryrun, .map <name>, .help",
+        };
+
         private void SendAvailableCommandsMessage(CCSPlayerController? player)
         {
             if (!IsPlayerValid(player)) return;
 
-            ReplyToUserCommand(player, "Available commands:");
+            foreach (string line in PracticeHelpChat) player!.PrintToChat(line);
+            player!.PrintToChat($" {ChatColors.Green}Every command is listed in your console (~)");
 
-            if (isPractice)
-            {
-                player!.PrintToChat($" {ChatColors.Green}Spawns: {ChatColors.Default}.spawn, .ctspawn, .tspawn, .bestspawn, .worstspawn");
-                player.PrintToChat($" {ChatColors.Green}Bots: {ChatColors.Default}.bot, .nobots, .crouchbot, .boost, .crouchboost");
-                player.PrintToChat($" {ChatColors.Green}Nades: {ChatColors.Default}.loadnade, .savenade, .importnade, .listnades");
-                player.PrintToChat($" {ChatColors.Green}Nade Throw: {ChatColors.Default}.rethrow, .throwindex <index>, .lastindex, .delay <number>");
-                player.PrintToChat($" {ChatColors.Green}Utility & Toggles: {ChatColors.Default}.clear, .fastforward, .last, .back, .solid, .impacts, .traj");
-                player.PrintToChat($" {ChatColors.Green}Utility & Toggles: {ChatColors.Default}.savepos, .loadpos");
-                player.PrintToChat($" {ChatColors.Green}Sides & Others: {ChatColors.Default}.ct, .t, .spec, .fas, .god, .dryrun, .break, .exitprac");
-                return;
-            }
-            if (readyAvailable)
-            {
-                player!.PrintToChat($" {ChatColors.Green}Ready/Unready: {ChatColors.Default}.ready, .unready");
-                return;
-            }
-            if (isSideSelectionPhase)
-            {
-                player!.PrintToChat($" {ChatColors.Green}Side Selection: {ChatColors.Default}.stay, .switch, .ct, .t");
-                return;
-            }
-            if (matchStarted)
-            {
-                string stopCommandMessage = isStopCommandAvailable ? ", .stop" : "";
-                player!.PrintToChat($" {ChatColors.Green}Pause/Restore: {ChatColors.Default}.pause, .unpause, .tac, .tech{stopCommandMessage}");
-                return;
-            }
+            var chatAliases = (commandActions ?? new()).ToLookup(a => a.Value.Method.MethodHandle, a => a.Key);
+            var handlers = GetType()
+                .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .Select(m => (Method: m, Attributes: m.GetCustomAttributes<ConsoleCommandAttribute>().ToList()))
+                .Where(h => h.Attributes.Count > 0)
+                .Select(h => ((IReadOnlyList<string>)h.Attributes.Select(a => a.Command).ToList(),
+                    (string?)h.Attributes[0].Description, chatAliases[h.Method.MethodHandle]));
+
+            player.PrintToConsole("pracZy practice commands (type in chat starting with . or !):");
+            foreach (string line in HelpLogic.BuildCommandList(handlers)) player.PrintToConsole(line);
         }
 
         public void LoadClientNames()
