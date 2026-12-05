@@ -98,6 +98,8 @@ jobs:
         with:
           name: MatchZy ${{ env.MATCHZY_VERSION }}
           tag_name: ${{ env.MATCHZY_VERSION }}
+          # pracZy: tag the commit that was built; the fork's default branch (dev) would be used otherwise.
+          target_commitish: ${{ github.sha }}
           body: |
             Please see the [`CHANGELOG.md`](https://github.com/shobhit-pathak/MatchZy/blob/main/CHANGELOG.md) for details on changes.
 
